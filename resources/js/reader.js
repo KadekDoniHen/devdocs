@@ -1,7 +1,12 @@
 import { marked } from 'marked';
-import DOMPurify from 'dompurify';
 import hljs from 'highlight.js';
 import mermaid from 'mermaid';
+import {
+    linkifyUrls,
+    sanitizeMarkdownHtml,
+    setupImageLightbox,
+    waitForImages,
+} from './markdown';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const rawMarkdownEl = document.getElementById('raw-markdown');
@@ -53,13 +58,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         breaks: true
     });
 
-    // Parse Markdown
+    // Parse and sanitize Markdown HTML
     const rawHtml = marked.parse(rawMarkdown);
-    // Sanitize HTML
-    const cleanHtml = DOMPurify.sanitize(rawHtml, {
-        ADD_TAGS: ['div', 'svg', 'path', 'g', 'rect', 'circle', 'line', 'polygon', 'text'],
-        ADD_ATTR: ['id', 'class', 'style', 'viewBox', 'd', 'fill', 'stroke', 'stroke-width', 'transform']
-    });
+    const cleanHtml = sanitizeMarkdownHtml(rawHtml);
 
     targetEl.innerHTML = cleanHtml;
 
@@ -84,7 +85,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
-        copyBtn.className = 'code-copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 text-xs font-sans font-medium text-slate-300 hover:text-white bg-slate-800/90 hover:bg-slate-700 rounded-lg border border-slate-700/80 shadow-xs transition-all duration-150 flex items-center gap-1.5 cursor-pointer z-10 select-none backdrop-blur-xs';
+        copyBtn.className = 'code-copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 text-xs font-sans font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 rounded-md border border-zinc-700 transition flex items-center gap-1.5 cursor-pointer z-10 select-none';
         copyBtn.title = 'Salin kode ke papan klip';
         copyBtn.setAttribute('aria-label', 'Salin kode ke papan klip');
 
@@ -149,6 +150,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         wrapper.appendChild(copyBtn);
     });
 
+    // Convert plain URLs into clickable links (including inside code blocks)
+    linkifyUrls(targetEl);
+
     // Render Mermaid diagrams safely (supports theme switching)
     let renderCycle = 0;
     async function renderMermaidDiagrams() {
@@ -191,10 +195,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const link = document.createElement('a');
                 link.href = `#${headingId}`;
                 link.textContent = heading.textContent;
-                link.className = `block text-xs py-1 transition hover:text-indigo-600 dark:hover:text-indigo-400 truncate ${
+                link.className = `block text-xs py-1 transition hover:text-blue-600 dark:hover:text-blue-400 truncate ${
                     heading.tagName === 'H2'
-                        ? 'font-medium text-slate-700 dark:text-slate-300'
-                        : 'pl-3 text-slate-500 dark:text-slate-400'
+                        ? 'font-medium text-zinc-700 dark:text-zinc-300'
+                        : 'pl-3 text-zinc-500 dark:text-zinc-400'
                 }`;
                 link.addEventListener('click', (e) => {
                     e.preventDefault();
@@ -205,7 +209,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // Signal that document rendering (Markdown, syntax highlighting, and all Mermaid diagrams) is fully finished
+    // Enable click-to-zoom lightbox on reader/public views (skip on print/export view)
+    if (!document.getElementById('export-loading-overlay')) {
+        setupImageLightbox(targetEl);
+    }
+
+    // Ensure embedded images finish loading before signalling export readiness
+    await waitForImages(targetEl);
+
+    // Signal that document rendering (Markdown, syntax highlighting, images, and all Mermaid diagrams) is fully finished
     window.__devdocs_rendered = true;
     window.dispatchEvent(new CustomEvent('devdocs:ready', {
         detail: {

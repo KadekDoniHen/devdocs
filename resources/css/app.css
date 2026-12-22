@@ -24,52 +24,57 @@
 
 /* Color scheme mapping & semantic light/dark design tokens */
 :root {
-    --dd-accent-light: #4f46e5;
-    --dd-accent-dark: #818cf8;
+    --dd-accent-light: #2563eb;
+    --dd-accent-dark: #60a5fa;
     --dd-accent: var(--dd-accent-light);
 
+    --dd-link-light: #2563eb;
+    --dd-link-dark: #60a5fa;
+    --dd-link: var(--dd-link-light);
+
     --dd-scrollbar-track: transparent;
-    --dd-scrollbar-thumb-light: #cbd5e1;
-    --dd-scrollbar-thumb-dark: #334155;
+    --dd-scrollbar-thumb-light: #d4d4d8;
+    --dd-scrollbar-thumb-dark: #3f3f46;
     --dd-scrollbar-thumb: var(--dd-scrollbar-thumb-light);
 
-    --dd-md-text: #1e293b;
-    --dd-md-heading: #0f172a;
-    --dd-md-border: #e2e8f0;
-    --dd-md-border-soft: #f1f5f9;
-    --dd-md-th-bg: #f8fafc;
-    --dd-md-th-border: #cbd5e1;
-    --dd-md-th-text: #334155;
-    --dd-md-tr-alt: #f8fafc;
-    --dd-md-quote-bg: #f8fafc;
-    --dd-md-quote-text: #475569;
-    --dd-md-quote-border: #6366f1;
-    --dd-md-inline-bg: #f1f5f9;
-    --dd-md-inline-text: #e11d48;
+    --dd-md-text: #27272a;
+    --dd-md-heading: #09090b;
+    --dd-md-border: #e4e4e7;
+    --dd-md-border-soft: #f4f4f5;
+    --dd-md-th-bg: #f4f4f5;
+    --dd-md-th-border: #d4d4d8;
+    --dd-md-th-text: #27272a;
+    --dd-md-tr-alt: #fafafa;
+    --dd-md-quote-bg: #fafafa;
+    --dd-md-quote-text: #52525b;
+    --dd-md-quote-border: #3b82f6;
+    --dd-md-inline-bg: #f4f4f5;
+    --dd-md-inline-text: #be123c;
     --dd-mermaid-bg: #ffffff;
-    --dd-mermaid-border: #e2e8f0;
+    --dd-mermaid-border: #e4e4e7;
     --dd-mermaid-err-bg: #fef2f2;
     --dd-mermaid-err-border: #fecaca;
     --dd-mermaid-err-text: #dc2626;
 
     @media (prefers-color-scheme: dark) {
         --dd-accent: var(--dd-accent-dark);
+        --dd-link: var(--dd-link-dark);
         --dd-scrollbar-thumb: var(--dd-scrollbar-thumb-dark);
-        --dd-md-text: #cbd5e1;
-        --dd-md-heading: #f1f5f9;
-        --dd-md-border: #1e293b;
-        --dd-md-border-soft: #1e293b;
-        --dd-md-th-bg: #1e293b;
-        --dd-md-th-border: #334155;
-        --dd-md-th-text: #e2e8f0;
-        --dd-md-tr-alt: #0f172a;
-        --dd-md-quote-bg: #111827;
-        --dd-md-quote-text: #94a3b8;
-        --dd-md-quote-border: #818cf8;
-        --dd-md-inline-bg: #1e293b;
+        --dd-md-text: #d4d4d8;
+        --dd-md-heading: #f4f4f5;
+        --dd-md-border: #27272a;
+        --dd-md-border-soft: #27272a;
+        --dd-md-th-bg: #18181b;
+        --dd-md-th-border: #3f3f46;
+        --dd-md-th-text: #e4e4e7;
+        --dd-md-tr-alt: #18181b;
+        --dd-md-quote-bg: #18181b;
+        --dd-md-quote-text: #a1a1aa;
+        --dd-md-quote-border: #60a5fa;
+        --dd-md-inline-bg: #27272a;
         --dd-md-inline-text: #fda4af;
-        --dd-mermaid-bg: #111827;
-        --dd-mermaid-border: #1e293b;
+        --dd-mermaid-bg: #18181b;
+        --dd-mermaid-border: #27272a;
         --dd-mermaid-err-bg: rgba(127, 29, 29, 0.25);
         --dd-mermaid-err-border: rgba(248, 113, 113, 0.35);
         --dd-mermaid-err-text: #fca5a5;
@@ -77,22 +82,23 @@
 
     @supports (color: light-dark(white, black)) {
         --dd-accent: light-dark(var(--dd-accent-light), var(--dd-accent-dark));
+        --dd-link: light-dark(var(--dd-link-light), var(--dd-link-dark));
         --dd-scrollbar-thumb: light-dark(var(--dd-scrollbar-thumb-light), var(--dd-scrollbar-thumb-dark));
-        --dd-md-text: light-dark(#1e293b, #cbd5e1);
-        --dd-md-heading: light-dark(#0f172a, #f1f5f9);
-        --dd-md-border: light-dark(#e2e8f0, #1e293b);
-        --dd-md-border-soft: light-dark(#f1f5f9, #1e293b);
-        --dd-md-th-bg: light-dark(#f8fafc, #1e293b);
-        --dd-md-th-border: light-dark(#cbd5e1, #334155);
-        --dd-md-th-text: light-dark(#334155, #e2e8f0);
-        --dd-md-tr-alt: light-dark(#f8fafc, #0f172a);
-        --dd-md-quote-bg: light-dark(#f8fafc, #111827);
-        --dd-md-quote-text: light-dark(#475569, #94a3b8);
-        --dd-md-quote-border: light-dark(#6366f1, #818cf8);
-        --dd-md-inline-bg: light-dark(#f1f5f9, #1e293b);
-        --dd-md-inline-text: light-dark(#e11d48, #fda4af);
-        --dd-mermaid-bg: light-dark(#ffffff, #111827);
-        --dd-mermaid-border: light-dark(#e2e8f0, #1e293b);
+        --dd-md-text: light-dark(#27272a, #d4d4d8);
+        --dd-md-heading: light-dark(#09090b, #f4f4f5);
+        --dd-md-border: light-dark(#e4e4e7, #27272a);
+        --dd-md-border-soft: light-dark(#f4f4f5, #27272a);
+        --dd-md-th-bg: light-dark(#f4f4f5, #18181b);
+        --dd-md-th-border: light-dark(#d4d4d8, #3f3f46);
+        --dd-md-th-text: light-dark(#27272a, #e4e4e7);
+        --dd-md-tr-alt: light-dark(#fafafa, #18181b);
+        --dd-md-quote-bg: light-dark(#fafafa, #18181b);
+        --dd-md-quote-text: light-dark(#52525b, #a1a1aa);
+        --dd-md-quote-border: light-dark(#3b82f6, #60a5fa);
+        --dd-md-inline-bg: light-dark(#f4f4f5, #27272a);
+        --dd-md-inline-text: light-dark(#be123c, #fda4af);
+        --dd-mermaid-bg: light-dark(#ffffff, #18181b);
+        --dd-mermaid-border: light-dark(#e4e4e7, #27272a);
         --dd-mermaid-err-bg: light-dark(#fef2f2, rgba(127, 29, 29, 0.25));
         --dd-mermaid-err-border: light-dark(#fecaca, rgba(248, 113, 113, 0.35));
         --dd-mermaid-err-text: light-dark(#dc2626, #fca5a5);
@@ -180,6 +186,48 @@ button:not(:disabled),
 
 .markdown-body p {
     margin-bottom: 1rem;
+}
+
+.markdown-body a {
+    color: var(--dd-link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+    overflow-wrap: anywhere;
+}
+
+.markdown-body a:hover {
+    opacity: 0.85;
+}
+
+.markdown-body pre a.dd-autolink {
+    color: #60a5fa;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.markdown-body pre a.dd-autolink:hover {
+    color: #93c5fd;
+}
+
+.markdown-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+    border: 1px solid var(--dd-md-border);
+    margin: 1rem 0;
+    display: block;
+}
+
+/* Native modal dialog scroll containment */
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    background-color: rgba(9, 9, 11, 0.8);
+    overflow: hidden;
+    overscroll-behavior: contain;
 }
 
 .markdown-body ul {
@@ -398,11 +446,22 @@ button:not(:disabled),
 
     /* Prevent awkward element breaking across pages */
     .mermaid-container,
+    .markdown-body img,
     .markdown-body table,
     .markdown-body blockquote,
     .api-endpoint-card {
         break-inside: avoid !important;
         page-break-inside: avoid !important;
+    }
+
+    .markdown-body img {
+        max-width: 100% !important;
+        height: auto !important;
+    }
+
+    .markdown-body a {
+        color: #1d4ed8 !important;
+        text-decoration: underline !important;
     }
 
     h1, h2, h3, h4 {

@@ -1,7 +1,7 @@
 import { marked } from 'marked';
-import DOMPurify from 'dompurify';
 import hljs from 'highlight.js';
 import mermaid from 'mermaid';
+import { linkifyUrls, sanitizeMarkdownHtml } from './markdown';
 
 document.addEventListener('DOMContentLoaded', () => {
     const editorArea = document.getElementById('markdown-editor');
@@ -159,16 +159,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         marked.setOptions({ renderer, gfm: true, breaks: true });
 
-        const html = DOMPurify.sanitize(marked.parse(raw), {
-            ADD_TAGS: ['div', 'svg', 'path', 'g', 'rect', 'circle', 'line', 'polygon', 'text'],
-            ADD_ATTR: ['id', 'class', 'style', 'viewBox', 'd', 'fill', 'stroke', 'stroke-width', 'transform']
-        });
+        const html = sanitizeMarkdownHtml(marked.parse(raw));
 
         previewArea.innerHTML = html;
 
-        // Highlight code & attach Copy buttons
+        // Highlight code, attach Copy buttons, and auto-link URLs
         previewArea.querySelectorAll('pre code').forEach((b) => hljs.highlightElement(b));
         setupCodeBlockCopyButtons(previewArea);
+        linkifyUrls(previewArea);
 
         // Render Mermaid with current theme
         initMermaidTheme();
@@ -212,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const copyBtn = document.createElement('button');
             copyBtn.type = 'button';
-            copyBtn.className = 'code-copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 text-xs font-sans font-medium text-slate-300 hover:text-white bg-slate-800/90 hover:bg-slate-700 rounded-lg border border-slate-700/80 shadow-xs transition-all duration-150 flex items-center gap-1.5 cursor-pointer z-10 select-none backdrop-blur-xs';
+            copyBtn.className = 'code-copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 text-xs font-sans font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 rounded-md border border-zinc-700 transition flex items-center gap-1.5 cursor-pointer z-10 select-none';
             copyBtn.title = 'Salin kode ke papan klip';
             copyBtn.setAttribute('aria-label', 'Salin kode ke papan klip');
 
@@ -340,11 +338,11 @@ document.addEventListener('DOMContentLoaded', () => {
             autosaveStatusEl.className = 'text-xs flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-500/30 font-medium';
             autosaveStatusEl.innerHTML = `<svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> ${text}`;
         } else if (status === 'conflict') {
-            autosaveStatusEl.className = 'text-xs flex items-center gap-1.5 text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-500/20 px-2.5 py-1 rounded-full border border-red-300 dark:border-red-500/40 font-semibold';
-            autosaveStatusEl.innerHTML = `⚠️ ${text}`;
+            autosaveStatusEl.className = 'text-xs flex items-center gap-1.5 text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-500/20 px-2.5 py-1 rounded-md border border-red-300 dark:border-red-500/40 font-semibold';
+            autosaveStatusEl.textContent = text;
         } else {
-            autosaveStatusEl.className = 'text-xs flex items-center gap-1.5 text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-500/15 px-2.5 py-1 rounded-full border border-red-200 dark:border-red-500/30 font-medium';
-            autosaveStatusEl.innerHTML = `❌ ${text}`;
+            autosaveStatusEl.className = 'text-xs flex items-center gap-1.5 text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-500/15 px-2.5 py-1 rounded-md border border-red-200 dark:border-red-500/30 font-medium';
+            autosaveStatusEl.textContent = text;
         }
     }
 
@@ -460,6 +458,298 @@ document.addEventListener('DOMContentLoaded', () => {
         insertSnippet(flowSnippet);
     });
 
+    // --- IMAGE UPLOAD, PASTE, DRAG & DROP ENGINE ---
+    const attachmentUploadUrl = document.getElementById('attachment-upload-url')?.value;
+    const btnUploadImage = document.getElementById('btn-upload-image');
+    const imageFileInput = document.getElementById('image-file-input');
+    const btnToggleAttachments = document.getElementById('btn-toggle-attachments');
+    const attachmentsPanel = document.getElementById('attachments-panel');
+    const attachmentsList = document.getElementById('attachments-list');
+    const attachmentsCountEl = document.getElementById('attachments-count');
+    const attachmentsEmptyEl = document.getElementById('attachments-empty');
+    const editorDropOverlay = document.getElementById('editor-drop-overlay');
+    const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+    const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+    function formatBytes(bytes) {
+        if (bytes < 1024) {
+            return `${bytes} B`;
+        }
+        if (bytes < 1024 * 1024) {
+            return `${(bytes / 1024).toFixed(1)} KB`;
+        }
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function updateAttachmentsCount(delta) {
+        if (!attachmentsCountEl) {
+            return;
+        }
+        const current = parseInt(attachmentsCountEl.textContent || '0', 10) || 0;
+        const next = Math.max(0, current + delta);
+        attachmentsCountEl.textContent = next.toString();
+
+        if (attachmentsEmptyEl) {
+            attachmentsEmptyEl.classList.toggle('hidden', next > 0);
+        }
+    }
+
+    function appendAttachmentRow(data) {
+        if (!attachmentsList) {
+            return;
+        }
+
+        const item = document.createElement('div');
+        item.className = 'attachment-item flex items-center gap-3 p-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900';
+        item.dataset.attachmentId = String(data.id);
+
+        const thumb = document.createElement('img');
+        thumb.src = data.url;
+        thumb.alt = data.original_name;
+        thumb.className = 'w-11 h-11 rounded object-cover border border-zinc-200 dark:border-zinc-800 shrink-0 bg-zinc-100 dark:bg-zinc-800';
+
+        const meta = document.createElement('div');
+        meta.className = 'min-w-0 flex-1';
+
+        const nameEl = document.createElement('p');
+        nameEl.className = 'text-xs font-medium text-zinc-800 dark:text-zinc-200 truncate';
+        nameEl.textContent = data.original_name;
+
+        const sizeEl = document.createElement('p');
+        sizeEl.className = 'text-[11px] text-zinc-500 dark:text-zinc-400';
+        sizeEl.textContent = formatBytes(data.size_bytes || 0);
+
+        meta.appendChild(nameEl);
+        meta.appendChild(sizeEl);
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1.5 shrink-0';
+
+        const insertBtn = document.createElement('button');
+        insertBtn.type = 'button';
+        insertBtn.className = 'btn-insert-attachment px-2 py-1 text-[11px] font-medium rounded border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer';
+        insertBtn.dataset.markdown = data.markdown;
+        insertBtn.textContent = 'Sisipkan';
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn-delete-attachment px-2 py-1 text-[11px] font-medium rounded border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer';
+        deleteBtn.dataset.deleteUrl = data.delete_url;
+        deleteBtn.textContent = 'Hapus';
+
+        actions.appendChild(insertBtn);
+        actions.appendChild(deleteBtn);
+
+        item.appendChild(thumb);
+        item.appendChild(meta);
+        item.appendChild(actions);
+
+        attachmentsList.prepend(item);
+        updateAttachmentsCount(1);
+    }
+
+    function insertMarkdownAtCursor(markdown) {
+        if (!editorArea) {
+            return;
+        }
+        const start = editorArea.selectionStart;
+        const end = editorArea.selectionEnd;
+        const before = editorArea.value.slice(0, start);
+        const after = editorArea.value.slice(end);
+        const needsLeadingNewline = before.length > 0 && !before.endsWith('\n');
+        const needsTrailingNewline = after.length > 0 && !after.startsWith('\n');
+        const text = `${needsLeadingNewline ? '\n' : ''}${markdown}${needsTrailingNewline ? '\n' : ''}`;
+
+        editorArea.setRangeText(text, start, end, 'end');
+        editorArea.focus();
+        saveHistoryState(true);
+        updatePreview();
+        triggerAutosave();
+    }
+
+    async function uploadImageFile(file) {
+        if (!attachmentUploadUrl) {
+            alert('Simpan dokumen terlebih dahulu sebelum mengunggah gambar.');
+            return;
+        }
+
+        if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+            setAutosaveBadge('error', 'Format gambar harus PNG, JPG, GIF, atau WebP.');
+            return;
+        }
+
+        if (file.size > MAX_IMAGE_BYTES) {
+            setAutosaveBadge('error', 'Ukuran gambar maksimal 2 MB.');
+            return;
+        }
+
+        setAutosaveBadge('saving', 'Mengunggah gambar...');
+
+        const formData = new FormData();
+        formData.append('image', file, file.name || `paste-${Date.now()}.png`);
+
+        try {
+            const response = await fetch(attachmentUploadUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken || '',
+                    'Accept': 'application/json',
+                },
+                body: formData,
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                const msg = data?.errors?.image?.[0] || data?.message || 'Gagal mengunggah gambar.';
+                setAutosaveBadge('error', msg);
+                return;
+            }
+
+            insertMarkdownAtCursor(data.markdown);
+            appendAttachmentRow(data);
+            setAutosaveBadge('saved', 'Gambar diunggah');
+        } catch (err) {
+            console.error('Image upload error:', err);
+            setAutosaveBadge('error', 'Gagal mengunggah gambar');
+        }
+    }
+
+    btnUploadImage?.addEventListener('click', () => {
+        imageFileInput?.click();
+    });
+
+    imageFileInput?.addEventListener('change', async () => {
+        const files = Array.from(imageFileInput.files || []);
+        imageFileInput.value = '';
+        for (const file of files) {
+            await uploadImageFile(file);
+        }
+    });
+
+    btnToggleAttachments?.addEventListener('click', () => {
+        attachmentsPanel?.classList.toggle('hidden');
+    });
+
+    attachmentsList?.addEventListener('click', async (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) {
+            return;
+        }
+
+        const insertBtn = target.closest('.btn-insert-attachment');
+        if (insertBtn) {
+            const markdown = insertBtn.getAttribute('data-markdown');
+            if (markdown) {
+                insertMarkdownAtCursor(markdown);
+            }
+            return;
+        }
+
+        const deleteBtn = target.closest('.btn-delete-attachment');
+        if (deleteBtn) {
+            const deleteUrl = deleteBtn.getAttribute('data-delete-url');
+            const row = deleteBtn.closest('.attachment-item');
+            if (!deleteUrl || !row) {
+                return;
+            }
+
+            if (!confirm('Hapus gambar ini dari dokumen?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(deleteUrl, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken || '',
+                        'Accept': 'application/json',
+                    },
+                });
+
+                if (response.ok) {
+                    row.remove();
+                    updateAttachmentsCount(-1);
+                    setAutosaveBadge('saved', 'Gambar dihapus');
+                } else {
+                    setAutosaveBadge('error', 'Gagal menghapus gambar');
+                }
+            } catch (err) {
+                console.error('Delete attachment error:', err);
+                setAutosaveBadge('error', 'Gagal menghapus gambar');
+            }
+        }
+    });
+
+    if (editorArea && attachmentUploadUrl) {
+        editorArea.addEventListener('paste', async (event) => {
+            const items = Array.from(event.clipboardData?.items || []);
+            const imageItems = items.filter((item) => item.kind === 'file' && item.type.startsWith('image/'));
+
+            if (imageItems.length === 0) {
+                return;
+            }
+
+            event.preventDefault();
+            for (const item of imageItems) {
+                const file = item.getAsFile();
+                if (file) {
+                    await uploadImageFile(file);
+                }
+            }
+        });
+
+        let dragDepth = 0;
+
+        const hasDraggedFiles = (event) => {
+            const types = Array.from(event.dataTransfer?.types || []);
+            return types.includes('Files');
+        };
+
+        editorArea.addEventListener('dragenter', (event) => {
+            if (!hasDraggedFiles(event)) {
+                return;
+            }
+            event.preventDefault();
+            dragDepth++;
+            editorDropOverlay?.classList.remove('hidden');
+        });
+
+        editorArea.addEventListener('dragover', (event) => {
+            if (!hasDraggedFiles(event)) {
+                return;
+            }
+            event.preventDefault();
+            if (event.dataTransfer) {
+                event.dataTransfer.dropEffect = 'copy';
+            }
+        });
+
+        editorArea.addEventListener('dragleave', () => {
+            dragDepth = Math.max(0, dragDepth - 1);
+            if (dragDepth === 0) {
+                editorDropOverlay?.classList.add('hidden');
+            }
+        });
+
+        editorArea.addEventListener('drop', async (event) => {
+            if (!hasDraggedFiles(event)) {
+                return;
+            }
+            event.preventDefault();
+            dragDepth = 0;
+            editorDropOverlay?.classList.add('hidden');
+
+            const files = Array.from(event.dataTransfer?.files || []).filter((file) =>
+                file.type.startsWith('image/')
+            );
+
+            for (const file of files) {
+                await uploadImageFile(file);
+            }
+        });
+    }
+
     // --- GEMINI AI ASSISTANT MODAL & API LOGIC ---
     const btnAiModal = document.getElementById('btn-ai-modal');
     const modalAi = document.getElementById('modal-ai-assistant');
@@ -536,8 +826,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Switch Tabs
     tabRefine?.addEventListener('click', () => {
         currentAiMode = 'refine';
-        tabRefine.className = 'px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 transition font-semibold';
-        tabGenerate.className = 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition font-semibold';
+        tabRefine.className = 'px-3 py-1.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 transition font-medium';
+        tabGenerate.className = 'px-3 py-1.5 rounded-md text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition font-medium';
         refinePanel?.classList.remove('hidden');
         generatePanel?.classList.add('hidden');
         btnTriggerAi.querySelector('span').textContent = 'Mulai Proses dengan Gemini';
@@ -545,8 +835,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     tabGenerate?.addEventListener('click', () => {
         currentAiMode = 'generate';
-        tabGenerate.className = 'px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 transition font-semibold';
-        tabRefine.className = 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition font-semibold';
+        tabGenerate.className = 'px-3 py-1.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 transition font-medium';
+        tabRefine.className = 'px-3 py-1.5 rounded-md text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition font-medium';
         generatePanel?.classList.remove('hidden');
         refinePanel?.classList.add('hidden');
         btnTriggerAi.querySelector('span').textContent = 'Generate TSD dari Catatan';
@@ -630,7 +920,7 @@ document.addEventListener('DOMContentLoaded', () => {
         triggerAutosave();
 
         closeAiModal();
-        alert('✨ Sukses! Dokumentasi hasil polesan Gemini telah diterapkan ke editor. Anda bisa menekan Ctrl + Z jika ingin membatalkannya.');
+        alert('Sukses: Dokumentasi hasil Gemini telah diterapkan ke editor. Tekan Ctrl + Z jika ingin membatalkannya.');
     });
 
     // --- DRAGGABLE SPLIT PANE RESIZER ---

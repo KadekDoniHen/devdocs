@@ -22,34 +22,34 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('scripts')
 </head>
-<body class="h-full flex flex-col overflow-hidden font-sans antialiased text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 selection:bg-indigo-500 selection:text-white transition-colors duration-150">
+<body class="h-full flex flex-col overflow-hidden font-sans antialiased text-zinc-900 dark:text-zinc-100 bg-zinc-50 dark:bg-zinc-950 selection:bg-blue-600 selection:text-white">
 
     <!-- Public Read-Only Header -->
-    <header class="z-30 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shrink-0">
+    <header class="z-30 h-14 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 shrink-0">
         <div class="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
             <div class="flex items-center gap-3 min-w-0">
-                <a href="{{ route('public.projects.show', ['token' => $project->share_token]) }}" class="flex items-center gap-2.5 group min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0 group-hover:scale-105 transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <a href="{{ route('public.projects.show', ['token' => $project->share_token]) }}" class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-md bg-blue-600 flex items-center justify-center text-white shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                         </svg>
                     </div>
                     <div class="flex flex-col min-w-0">
-                        <span class="text-sm font-bold tracking-tight text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition truncate">{{ $project->name }}</span>
-                        <span class="text-[10px] font-semibold tracking-wider uppercase text-slate-400 dark:text-slate-500 -mt-0.5">DevDocs</span>
+                        <span class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 truncate">{{ $project->name }}</span>
+                        <span class="text-[10px] font-medium tracking-wide uppercase text-zinc-500 dark:text-zinc-400">DevDocs</span>
                     </div>
                 </a>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     <span>Publik &bull; Hanya Lihat</span>
                 </span>
 
-                <button type="button" onclick="togglePublicTheme()" class="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer" title="Ganti Tema Terang / Gelap">
+                <button type="button" onclick="togglePublicTheme()" class="p-1.5 border border-zinc-200 dark:border-zinc-800 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition" title="Ganti Tema Terang / Gelap">
                     <span class="theme-icon-sun">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
                         </svg>
                     </span>
@@ -63,11 +63,10 @@
         </div>
     </header>
 
-    <!-- Main Content Container -->
     @php
         $isPublicDocumentView = request()->routeIs('public.projects.document');
     @endphp
-    <div class="flex-1 flex flex-col min-h-0 bg-slate-50 dark:bg-slate-950 {{ $isPublicDocumentView ? 'overflow-hidden' : 'overflow-y-auto dd-scroller' }}">
+    <div class="flex-1 flex flex-col min-h-0 bg-zinc-50 dark:bg-zinc-950 {{ $isPublicDocumentView ? 'overflow-hidden' : 'overflow-y-auto dd-scroller' }}">
         @yield('content')
     </div>
 

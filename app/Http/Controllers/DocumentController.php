@@ -179,7 +179,7 @@ class DocumentController extends Controller
             abort(403, 'Anda tidak memiliki izin untuk mengedit dokumen pada proyek ini.');
         }
 
-        $document->load(['revisions.editor', 'apiEndpoints']);
+        $document->load(['revisions.editor', 'apiEndpoints', 'attachments']);
         $folders = Folder::where('project_id', $project->id)->orderBy('name')->get();
 
         return view('documents.edit', compact('project', 'document', 'folders'));
@@ -373,9 +373,21 @@ class DocumentController extends Controller
             abort(403, 'Anda tidak memiliki akses untuk mengekspor dokumen ini.');
         }
 
-        $document->load(['author', 'apiEndpoints', 'folder']);
+        $document->load(['author', 'apiEndpoints', 'folder', 'attachments']);
 
-        return view('documents.export', compact('project', 'document', 'format'));
+        /** @var array<string, string> $attachmentDataUris */
+        $attachmentDataUris = [];
+        foreach ($document->attachments as $attachment) {
+            if (! empty($attachment->token)) {
+                $dataUri = $attachment->dataUri();
+
+                if ($dataUri !== null) {
+                    $attachmentDataUris[$attachment->url()] = $dataUri;
+                }
+            }
+        }
+
+        return view('documents.export', compact('project', 'document', 'format', 'attachmentDataUris'));
     }
 
     public function destroy(Request $request, Project $project, Document $document): RedirectResponse

@@ -4,6 +4,34 @@ File ini mencatat riwayat perubahan kode, penambahan fitur, perbaikan bug, dan h
 
 ---
 
+## [2026-12-22] Document Images, Auto-Link URLs & UI Revamp
+
+### Fitur Baru
+1. **Dukungan Gambar di Dokumen (Upload, Paste `Ctrl+V`, Drag & Drop, Lightbox, Export):**
+   - Menambahkan migrasi `database/migrations/2026_12_22_000001_add_token_and_content_to_attachments_table.php` untuk kolom `token` (unique) dan `content_base64` pada tabel `attachments` agar gambar aman tersimpan di PostgreSQL pada runtime PaaS ephemeral (Wasmer Edge).
+   - Memperbarui model `app/Models/Attachment.php` (`generateToken()`, `url()`, `dataUri()`, `$hidden = ['content_base64']`).
+   - Menambahkan `app/Http/Controllers/AttachmentController.php` dan route:
+     - `GET /attachments/{token}` (`attachments.show`) dengan otorisasi publik/privat mengikuti visibilitas proyek & status dokumen (`Cache-Control` adaptif + header `X-Content-Type-Options: nosniff`).
+     - `POST /projects/{project:slug}/docs/{document:slug}/attachments` (`documents.attachments.store`) dengan validasi PNG/JPG/JPEG/GIF/WebP maks 2 MB (SVG diblokir) dan pencatatan `ActivityLog`.
+     - `DELETE /projects/{project:slug}/docs/{document:slug}/attachments/{attachment}` (`documents.attachments.destroy`).
+   - Menambahkan tombol **Gambar**, panel collapsible **Lampiran**, paste clipboard (`Ctrl+V`), dan overlay drag & drop di `resources/views/documents/edit.blade.php` & `resources/js/editor.js`.
+   - Menambahkan pratinjau zoom gambar menggunakan native `<dialog closedby="any">` (dengan fallback light-dismiss Safari) di `resources/js/markdown.js`.
+   - Memperbarui `DocumentController::export()` & `resources/views/documents/export.blade.php` untuk menunggu gambar selesai dimuat (`waitForImages`) sebelum siap cetak PDF serta menambahkan tombol **Unduh HTML** standalone dengan gambar ter-embed base64.
+
+2. **Auto-Link URL Aman (Teks & Code Block):**
+   - Menambahkan modul bersama `resources/js/markdown.js` (`sanitizeMarkdownHtml`, `linkifyUrls`, `waitForImages`, `setupImageLightbox`) dan menggunakannya di `reader.js` & `editor.js`.
+   - Mengubah URL `http://` dan `https://` menjadi tautan biru bergaris bawah yang dapat diklik (termasuk di dalam `<pre><code>`), memangkas karakter pembungkus seperti `*`, `_`, `~`, tanda baca akhir sambil menjaga keseimbangan tanda kurung, serta mempertahankan `target="_blank" rel="noopener noreferrer"` di `DOMPurify`.
+   - Menambahkan token `--dd-link` dan aturan CSS `.markdown-body a`, `.markdown-body pre a.dd-autolink`, `.markdown-body img`, scroll containment `dialog:modal` / `dialog::backdrop`, dan aturan `@media print` di `resources/css/app.css`.
+
+3. **Revamp UI ke Gaya Dokumentasi Developer yang Bersih:**
+   - Menyelaraskan seluruh layout dan halaman Blade (`login`, `layouts/app`, `layouts/public`, `public/*`, `dashboard`, `projects/*`, `documents/*`, `account`, `users`, `search`) dengan palet netral `zinc`, border tipis 1px, sudut `rounded-lg`/`rounded-md`, dan satu aksen solid `blue-600`.
+   - Menghapus panah dekoratif (`&rarr;`, `&larr;`), gradien ungu/glow, `backdrop-blur-xl`, animasi `animate-pulse` statis, emoji di tombol/tab/badge/dropdown, tanda `+` ganda pada tombol ber-ikon, serta teks hardcoded `Local Mode`.
+
+### Pengujian Otomatis
+- Menambahkan `tests/Feature/DocumentImageTest.php` (6 test case: upload/view/delete editor, penolakan SVG/non-image, pembatasan viewer/outsider, proteksi gambar privat, akses gambar publik & pencabutan saat kembali draft, serta export dengan peta inline base64).
+
+---
+
 ## [2026-11-27] Team Collaboration, Admin User Management & Permission System
 
 ### Fitur Baru

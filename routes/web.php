@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AiAssistantController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentCommentController;
@@ -18,6 +19,9 @@ Route::prefix('share/{token}')->name('public.projects.')->group(function () {
     Route::get('/', [PublicProjectController::class, 'show'])->name('show');
     Route::get('/docs/{documentSlug}', [PublicProjectController::class, 'showDocument'])->name('document');
 });
+
+// Attachment serving route (authorized inside controller for public/private visibility)
+Route::get('/attachments/{token}', [AttachmentController::class, 'show'])->name('attachments.show');
 
 // Guest Auth Routes
 Route::middleware('guest')->group(function () {
@@ -72,6 +76,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/projects/{project:slug}/docs/{document:slug}/export/{format?}', [DocumentController::class, 'export'])->name('documents.export');
         Route::post('/projects/{project:slug}/docs/{document:slug}/comments', [DocumentCommentController::class, 'store'])->name('documents.comments.store');
         Route::delete('/projects/{project:slug}/docs/{document:slug}/comments/{comment}', [DocumentCommentController::class, 'destroy'])->name('documents.comments.destroy');
+        Route::post('/projects/{project:slug}/docs/{document:slug}/attachments', [AttachmentController::class, 'store'])->name('documents.attachments.store');
+        Route::delete('/projects/{project:slug}/docs/{document:slug}/attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('documents.attachments.destroy');
     });
 
     // Search
