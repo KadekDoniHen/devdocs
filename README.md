@@ -36,3 +36,4 @@ Aplikasi web dokumentasi teknis pribadi untuk mengelola dokumentasi proyek, arsi
    ```
 
 > **Opsional (AI Assistant):** Tambahkan `GEMINI_API_KEY` di file `.env` untuk mengaktifkan fitur AI Assistant.
+> test
